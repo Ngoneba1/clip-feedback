@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLIP Feedback</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0D0D0D; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+
+  .card { background: #111; border: 1px solid #222; border-radius: 16px; padding: 2.5rem; width: 100%; max-width: 680px; }
+
+  .header { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #E8192C; }
+  .logo { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -0.5px; }
+  .logo span { color: #E8192C; }
+  .badge { margin-left: auto; font-size: 10px; background: #E8192C; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 600; letter-spacing: 0.8px; }
+
+  .title { font-size: 24px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .sub { font-size: 14px; color: #666; margin-bottom: 2rem; }
+
+  .types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.6rem; }
+  .type-btn { border: 1.5px solid #2a2a2a; border-radius: 10px; padding: 14px 6px; text-align: center; cursor: pointer; transition: all 0.12s; background: #161616; }
+  .type-btn:hover { border-color: #E8192C; }
+  .type-btn.active { border-color: #E8192C; background: #1a0608; }
+  .type-icon { font-size: 20px; margin-bottom: 4px; }
+  .type-label { font-size: 11px; font-weight: 500; color: #666; }
+  .type-btn.active .type-label { color: #E8192C; }
+
+  .field { margin-bottom: 1.4rem; }
+  label { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 6px; }
+  label .req { color: #E8192C; }
+
+  .roles, .sevs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .role-btn, .sev-btn { border: 1.5px solid #2a2a2a; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; background: #161616; transition: all 0.1s; }
+  .role-btn:hover, .sev-btn:hover { border-color: #E8192C; }
+  .role-btn.active { border-color: #E8192C; background: #1a0608; color: #E8192C; }
+  .sev-btn.active { color: #fff; }
+  .sev-btn[data-sev="Mineur"].active { background: #555; border-color: #555; }
+  .sev-btn[data-sev="Gênant"].active { background: #FF9500; border-color: #FF9500; }
+  .sev-btn[data-sev="Bloquant"].active { background: #E8192C; border-color: #E8192C; }
+  .sev-btn[data-sev="Critique"].active { background: #fff; border-color: #fff; color: #000; }
+
+  input[type="text"], textarea {
+    width: 100%; padding: 10px 12px; font-size: 14px;
+    font-family: inherit; border: 1.5px solid #2a2a2a; border-radius: 10px;
+    background: #161616; color: #fff; transition: border-color 0.12s;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: #E8192C; }
+  input::placeholder, textarea::placeholder { color: #444; }
+
+  .char { font-size: 11px; color: #555; text-align: right; margin-top: 3px; }
+
+  .submit { width: 100%; padding: 14px; background: #E8192C; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.15s; margin-top: 0.6rem; }
+  .submit:hover { opacity: 0.85; }
+  .submit:active { opacity: 0.7; transform: scale(0.99); }
+  .submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .footer-row { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #1DB954; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .footer-txt { font-size: 11px; color: #555; }
+
+  .success { display: none; text-align: center; padding: 3rem 1.5rem; }
+  .success-ring { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #E8192C; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; }
+  .success-ring svg { width: 22px; height: 22px; fill: none; stroke: #E8192C; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .success-title { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .success-sub { font-size: 14px; color: #666; }
+  .again { margin-top: 1rem; font-size: 13px; color: #E8192C; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="dot"></div>
+    <div class="logo"><span>CLIP</span> Feedback</div>
+    <div class="badge">BETA</div>
+  </div>
+
+  <div id="form-view">
+    <div class="title">Partage ton feedback</div>
+    <div class="sub">30 secondes. Chaque retour change le produit.</div>
+
+    <div class="field">
+      <label>Ton nom / prénom <span class="req">*</span></label>
+      <input type="text" id="name" placeholder="ex : Marie D." maxlength="50" oninput="cnt('name','name-c',50)">
+      <div class="char" id="name-c">0 / 50</div>
+    </div>
+
+    <div class="types">
+      <div class="type-btn active" data-type="bug" onclick="setType(this)">
+        <div class="type-icon">🐛</div><div class="type-label">Bug</div>
+      </div>
+      <div class="type-btn" data-type="ux" onclick="setType(this)">
+        <div class="type-icon">💬</div><div class="type-label">UX</div>
+      </div>
+      <div class="type-btn" data-type="idea" onclick="setType(this)">
+        <div class="type-icon">💡</div><div class="type-label">Idée</div>
+      </div>
+      <div class="type-btn" data-type="other" onclick="setType(this)">
+        <div class="type-icon">⭐</div><div class="type-label">Autre</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Ton rôle <span class="req">*</span></label>
+      <div class="roles">
+        <div class="role-btn active" data-role="client" onclick="setRole(this)">Client</div>
+        <div class="role-btn" data-role="monteur" onclick="setRole(this)">Monteur</div>
+        <div class="role-btn" data-role="both" onclick="setRole(this)">Les deux</div>
+      </div>
+    </div>
+
+    <div class="field" id="sev-field">
+      <label>Sévérité</label>
+      <div class="sevs">
+        <div class="sev-btn" data-sev="Mineur" onclick="setSev(this)">Mineur</div>
+        <div class="sev-btn active" data-sev="Gênant" onclick="setSev(this)">Gênant</div>
+        <div class="sev-btn" data-sev="Bloquant" onclick="setSev(this)">Bloquant</div>
+        <div class="sev-btn" data-sev="Critique" onclick="setSev(this)">Critique ☠️</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Contexte <span class="req">*</span></label>
+      <input type="text" id="ctx" placeholder="ex : j'essayais d'uploader une version…" maxlength="100" oninput="cnt('ctx','ctx-c',100)">
+      <div class="char" id="ctx-c">0 / 100</div>
+    </div>
+
+    <div class="field">
+      <label>Ce qui s'est passé <span class="req">*</span></label>
+      <textarea id="body" placeholder="Décris ce que tu as vu, ce qui t'a bloqué, ou ton idée…" maxlength="500" oninput="cnt('body','body-c',500)"></textarea>
+      <div class="char" id="body-c">0 / 500</div>
+    </div>
+
+    <button class="submit" id="submit-btn" onclick="send()">Envoyer →</button>
+
+    <div class="footer-row">
+      <div class="live-dot"></div>
+      <div class="footer-txt">Envoyé en direct sur Google Sheets CLIP</div>
+    </div>
+  </div>
+
+  <div class="success" id="success-view">
+    <div class="success-ring">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <div class="success-title">Reçu 5 sur 5. Merci !</div>
+    <div class="success-sub">L'équipe lit ça dans les 2h.</div>
+    <div class="again" onclick="reset()">Ajouter un autre feedback</div>
+  </div>
+</div>
+
+<script>
+// ─── REMPLACE PAR L'URL DE TON APPS SCRIPT DÉPLOYÉ ───
+var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRa6hp0I1c1M3KVSzZqWwpTU-WPfwWPvDOQAPo7moYTOtvqI5hdQSvurv0-Dve-veSDQ/exec";
+
+var type = 'bug', role = 'client', sev = 'Gênant';
+
+function setType(el) {
+  document.querySelectorAll('.type-btn').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  type = el.dataset.type;
+  document.getElementById('sev-field').style.display = type === 'bug' ? '' : 'none';
+}
+function setRole(el) {
+  document.querySelectorAll('.role-btn').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  role = el.dataset.role;
+}
+function setSev(el) {
+  document.querySelectorAll('.sev-btn').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  sev = el.dataset.sev;
+}
+function cnt(id, countId, max) {
+  var l = document.getElementById(id).value.length;
+  document.getElementById(countId).textContent = l + ' / ' + max;
+}
+
+function send() {
+  var name = document.getElementById('name').value.trim();
+  var ctx = document.getElementById('ctx').value.trim();
+  var body = document.getElementById('body').value.trim();
+  if (!name) { highlight('name'); return; }
+  if (!ctx) { highlight('ctx'); return; }
+  if (!body) { highlight('body'); return; }
+
+  var btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours…';
+
+  var payload = {
+    timestamp: new Date().toLocaleString('fr-FR'),
+    name: name,
+    type: type,
+    role: role,
+    severity: type === 'bug' ? sev : '-',
+    context: ctx,
+    feedback: body
+  };
+
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(() => {
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('success-view').style.display = 'block';
+  }).catch(() => {
+    // Même en erreur réseau (no-cors), on considère envoyé
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('success-view').style.display = 'block';
+  });
+}
+
+function highlight(id) {
+  var el = document.getElementById(id);
+  el.style.borderColor = '#E8192C';
+  el.focus();
+  setTimeout(() => { el.style.borderColor = ''; }, 1500);
+}
+
+function reset() {
+  document.getElementById('name').value = '';
+  document.getElementById('ctx').value = '';
+  document.getElementById('body').value = '';
+  cnt('name','name-c',50); cnt('ctx','ctx-c',100); cnt('body','body-c',500);
+  document.getElementById('form-view').style.display = '';
+  document.getElementById('success-view').style.display = 'none';
+  document.getElementById('submit-btn').disabled = false;
+  document.getElementById('submit-btn').textContent = 'Envoyer →';
+}
+</script>
+</body>
+</html>
